@@ -804,3 +804,7 @@ a,button,label,summary,input,select{touch-action:manipulation}html{-webkit-text-
 .bar #o-sub2{color:var(--ivory);font-weight:600;font-size:15px;margin-top:3px;padding:2px 8px;border:1px solid rgba(242,235,221,.55);border-radius:6px;display:inline-block}
 .fee-in{color:var(--wine);font-weight:600}
 .thanks .o-msg{max-width:600px;margin:14px auto 6px;font:400 var(--lead)/1.45 var(--body);color:var(--ivory)}
+
+/* 20th draft: box builder photo changes with the box chosen */
+.bx-p img{opacity:0;transform:scale(.97);transition:opacity .6s var(--ease),transform .9s var(--ease)}.bx-p img.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.bx-p img{transition:none;transform:none}}
