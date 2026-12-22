@@ -155,230 +155,219 @@ if ($('#eform')) {
   };
 }
 
-if ($('#order-app')) {
-  const STEPS = ['Choose', 'Customise', 'Review', 'Details', 'Submit'];
-  const blank = () => ({ step: 0, kind: '', guests: 6, style: 1, occasion: '', occOther: '', cheeses: [], colds: [], leaveOut: [], qty: 1, mini1: '', mini2: '', sweet: '', spread: '', boxReq: '', extras: {} });
-  const noDetails = () => ({ name: '', email: '', phone: '', date: '', time: '', delivery: '', location: '', maps: '', dietary: '', notes: '' });
-  let S = blank(), D = noDetails(), M = null, Q = null, seq = 0, timer = 0, busy = false;
-  const money = n => 'EGP ' + Number(n).toLocaleString('en-US');
-  const isBox = () => S.kind === 'lm' || S.kind === 'gs';
-  const boxOf = k => M.boxes.find(b => /little/i.test(b.name) === (k === 'lm'));
-  const size = () => M.sizes.find(z => S.guests >= z.from && S.guests <= z.to);
-  const lim = () => { const z = size(); return S.kind === 'c' ? { ch: z.cc, co: z.cold } : { ch: z.cb, co: 0 }; };
-  const save = () => store.set('mimi.order', S);
-  const isG = () => S.kind === 'g';
-  const picked = () => GM.filter(i => (S.extras || {})[i.id] > 0);
-  const exSum = () => picked().reduce((a, i) => a + i.price * S.extras[i.id], 0);
-  const exFrom = () => picked().some(i => i.from);
-  const exLines = () => picked().map(i => `${i.name} × ${S.extras[i.id]} (${i.per}) ${money(i.price * S.extras[i.id])}`);
+if ($('#oc')) {
+  /* The order calculator: the same questions, wording and rules as Mimi's "Order with Mimi's" page. Prices come from the order service. */
+  const k = id => document.getElementById('k-' + id);
+  const IMG = { c: 'img/board-top.jpg', b: 'img/cheese-board.jpg', lm: 'img/grazing-box.jpg', gs: 'img/box-branded.jpg' };
+  const STYLE_DESC = ['A light bite or appetiser, for example before dinner or with drinks.', 'A generous spread served alongside other food.', 'The board is the main meal for your guests.'];
+  const fresh = () => ({ product: 'board', board: 'c', guests: 5, style: 0, occasion: '', cheeses: [], colds: [], leaveOut: [], box: '', qty: 1 });
+  let M = null, S = fresh(), seq = 0, timer = 0, lastQuote = null, busy = false;
+  const money = n => 'EGP ' + Math.round(n).toLocaleString('en-US');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const sizeFor = g => M.sizes.find(z => g >= z.from && g <= z.to) || null;
+  const limits = () => { const z = sizeFor(S.guests); if (!z) return { cheese: 0, cold: 0, name: '' }; return { cheese: S.board === 'c' ? z.cc : z.cb, cold: S.board === 'c' ? z.cold : 0, name: z.name }; };
+  const plural = (n, one, many) => n === 1 ? one : many;
+  const two = () => /gather|share/i.test(S.box);
 
-  const selection = () => ({ product: isBox() ? 'box' : 'board', board: S.kind === 'b' ? 'b' : 'c', guests: S.guests, style: S.style, occasion: S.occasion, cheeses: S.cheeses, colds: S.kind === 'c' ? S.colds : [], leaveOut: S.leaveOut, box: isBox() ? boxOf(S.kind).name : '', qty: S.qty, mini1: S.mini1, mini2: S.kind === 'gs' ? S.mini2 : '', sweet: S.sweet });
-
-  const quote = () => {
-    clearTimeout(timer); const my = ++seq;
-    if (!S.kind) { Q = null; return total(); }
-    if (isG()) { Q = exSum() ? { ok: true, price: 0, from: exFrom() } : null; return total(); }
-    $$('#o-tot,#o-tot2').forEach(e => { e.style.opacity = .5; });
-    timer = setTimeout(async () => { let q; try { q = await call('quote', selection()); } catch (e) { q = { ok: false, msg: 'We couldn’t work out the price just now. You can still send your request.' }; } if (my === seq) { Q = q; total(); } }, 250);
+  const cards = (box, list, isOn, onPick) => {
+    box.innerHTML = '';
+    list.forEach(x => {
+      const inner = '<b>' + esc(x.title) + '</b><span>' + esc(x.sub || '') + '</span>', on = isOn(x);
+      const b = el('button', 'oc-card' + (x.img ? ' pic' : '') + (on ? ' on' : ''), x.img ? '<img src="' + x.img + '" alt="" loading="lazy"><span class="oc-ct">' + inner + '</span>' : inner);
+      b.type = 'button'; b.setAttribute('aria-pressed', on); b.onclick = () => onPick(x); box.appendChild(b);
+    });
   };
-  const total = () => {
-    const from = Q && Q.ok && (Q.from || exFrom()), t = Q && Q.ok ? (from ? 'From ' : '') + money(Q.price + exSum()) : '–';
-    $$('#o-tot,#o-tot2').forEach(e => { e.textContent = t; e.style.opacity = 1; });
-    $('#o-sub').textContent = !S.kind ? 'Your estimate appears here as you choose.' : isG() && !Q ? 'Add items to see your total.' : !Q ? 'Working out your estimate…' : !Q.ok ? Q.msg : isG() ? (from ? 'Salads are starting prices.' : 'Total for your items.') : from ? (PV && !isBox() ? 'Preview only: a sample starting price that doesn’t follow your choices. On your website this is the exact price, the same as mimisgrazing.com.' : 'Starting price. It updates once you’ve made your choices.') : 'Estimated total.';
-    $('#o-sub2').textContent = !S.kind ? 'Choose what to order' : from ? 'Starting price · setup and delivery not included' : 'Setup and delivery not included';
-    const r = $('#r-total'); if (r) r.textContent = t;
+  const chips = (box, list, state, max, offMode) => {
+    box.innerHTML = '';
+    list.forEach(x => {
+      const name = x.name || x, on = state.indexOf(name) >= 0;
+      const c = el('button', 'oc-chip' + (offMode ? (on ? ' off' : ' on') : (on ? ' on' : '')), esc(name) + (x.premium ? '<small>premium</small>' : ''));
+      c.type = 'button'; c.setAttribute('aria-pressed', offMode ? !on : on);
+      if (!offMode && !on && max && state.length >= max) c.disabled = true;
+      c.onclick = () => { const i = state.indexOf(name); if (i >= 0) state.splice(i, 1); else state.push(name); render(); const n = [...box.children].find(b => b.textContent.startsWith(name)); if (n && !n.disabled) n.focus(); };
+      box.appendChild(c);
+    });
   };
-  const nice = d => { const [y, m, a] = d.split('-').map(Number); return new Date(y, m - 1, a).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); };
-  const rowsBuild = () => {
-    if (!S.kind) return [];
-    const ex = ['Extras', exLines().join('; ')];
-    if (isG()) return [['Type', 'Grazing menu'], ['Guests', S.guests], ['Items', exLines().join('; ')], ['Occasion', S.occasion === 'Other' ? S.occOther : S.occasion]].filter(r => r[1]);
-    if (isBox()) return [['Box', boxOf(S.kind).name], ['Quantity', S.qty], ['Mini Delight', [S.mini1, S.kind === 'gs' ? S.mini2 : ''].filter(Boolean).join(', ')], ['Sweet', S.sweet], ['Spread', S.spread], ex, ['Requests', S.boxReq]].filter(r => r[1]);
-    return [['Board', (S.kind === 'c' ? 'Charcuterie' : 'Cheese') + ', ' + size().name], ['Guests', S.guests], ['Serving', M.styles[S.style].label], ['Cheeses', S.cheeses.join(', ')], ['Cold cuts', S.kind === 'c' ? S.colds.join(', ') : ''], ['Leave out', S.leaveOut.join(', ')], ['Occasion', S.occasion === 'Other' ? S.occOther : S.occasion], ex].filter(r => r[1]);
+  const groups = field => {
+    const out = [];
+    M.sizes.forEach(z => { const key = field.map(f => z[f]).join('|'), last = out[out.length - 1]; if (last && last.key === key && last.to + 1 === z.from) last.to = z.to; else out.push({ from: z.from, to: z.to, key, z }); });
+    return out;
   };
-  const dl = rows => rows.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('');
-  const side = () => { $('#o-side').innerHTML = dl(rowsBuild()); };
+  const renderGuides = () => {
+    const c = S.board === 'c';
+    k('boardSecTitle').textContent = c ? 'Your charcuterie board' : 'Your cheese board';
+    k('cheeseLabel').innerHTML = 'Which cheeses would you like on your ' + (c ? 'charcuterie' : 'cheese') + ' board? <span class="req">*</span>';
+    k('guideIntro').textContent = c ? 'Choose your favourite cheeses and cold cuts. Please choose the number that matches your guest count:' : 'Choose your favourite cheeses. Please choose the number that matches your guest count:';
+    k('varGuide').innerHTML = groups(c ? ['cc', 'cold'] : ['cb']).map(g => { const z = g.z, txt = c ? z.cc + ' ' + plural(z.cc, 'cheese', 'cheeses') + ' and ' + z.cold + ' ' + plural(z.cold, 'cold cut', 'cold cuts') : z.cb + ' ' + plural(z.cb, 'cheese', 'cheeses'); return '<li>' + g.from + '–' + g.to + ' guests: ' + txt + '</li>'; }).join('');
+    k('accGuide').innerHTML = (M.accByStyle || []).map((list, i) => '<li>' + esc(M.styles[i] ? M.styles[i].label : '') + ': ' + esc(list.join(', ').toLowerCase()) + '</li>').join('');
+  };
+  const renderBoxLabels = () => {
+    const b = S.box, t = two(), many = b ? b.replace(/Box$/, 'Boxes') : 'boxes';
+    k('boxSec').hidden = !b;
+    k('boxSecTitle').textContent = b || 'Your box';
+    k('qtyLabel').innerHTML = 'How many ' + esc(many) + ' would you like? <span class="req">*</span>';
+    k('mini1Label').innerHTML = (t ? 'First Mini Delight' : 'Choose your Mini Delight') + ' <span class="req">*</span>';
+    k('mini1Hint').textContent = t ? 'Your first Mini Delight.' : 'Your Mini Delight for the boxes in this order.';
+    k('sweetLabel').innerHTML = 'Which sweet would you like in your ' + esc(b || 'box') + '? <span class="req">*</span>';
+    k('boxReqLabel').textContent = 'Any special requests for your ' + many + '?';
+  };
+  const trim = () => { const L = limits(); if (L.cheese) S.cheeses = S.cheeses.slice(0, L.cheese); if (S.board === 'c' && L.cold) S.colds = S.colds.slice(0, L.cold); };
 
-  const chips = (id, list, on, type, off) => `<div class="chips" id="${id}">${list.map((n, i) => `<label class="chip"><input type="${type}" id="${id}-${i}" name="${id}" value="${esc(n)}" ${on.includes(n) ? 'checked' : ''} ${off && !on.includes(n) ? 'disabled' : ''}>${esc(n)}${EXTRA.test(n) ? '<sup title="Additional charge">*</sup>' : ''}</label>`).join('')}</div>`;
-  const field = (k, label, hint, attrs, cls) => `<div class="${cls || ''}"><label for="d-${k}">${label}</label>${hint ? `<p class="hint" id="h-${k}">${hint}</p>` : ''}<input id="d-${k}" data-d="${k}" value="${esc(D[k])}" ${hint ? `aria-describedby="h-${k}"` : ''} ${attrs || ''}></div>`;
-
-  const occ = () => `<div class="q"><label for="b-occ">What’s the occasion?</label><select id="b-occ"><option value="">Choose one</option>${M.occasions.map(o => `<option ${S.occasion === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>${S.occasion === 'Other' ? `<label for="b-occo" style="margin-top:20px">Tell us the occasion</label><input id="b-occo" maxlength="100" value="${esc(S.occOther)}">` : ''}</div>`;
-  const star = '<p class="hint star">* Additional charge. The estimate includes it.</p>';
-  const gList = () => [...new Set(GM.map(i => i.group))].map(g => `<fieldset class="gx-g"><legend class="lab">${esc(g)}</legend>${GM.filter(i => i.group === g).map(i => { const q = (S.extras || {})[i.id] || 0; return `<div class="gx-r${q ? ' on' : ''}"><span class="gx-n"><b>${esc(i.name)}</b><em>${esc(i.per)}</em></span><span class="gx-p">${i.from ? 'From ' : ''}${money(i.price)}</span><div class="num gx-q"><button type="button" data-x="-1" data-k="${i.id}" aria-label="One fewer ${esc(i.name)}" ${q ? '' : 'disabled'}>–</button><output aria-live="polite">${q}</output><button type="button" data-x="1" data-k="${i.id}" aria-label="One more ${esc(i.name)}">+</button></div></div>`; }).join('')}</fieldset>`).join('');
-  const gExtra = () => GM.length ? `<details class="q gx" ${picked().length ? 'open' : ''}><summary>Add from our grazing menu <span>${picked().length ? picked().length + ' added, ' + money(exSum()) : 'Sandwiches, bites, sweets and more'}</span></summary><div class="gx-b">${gList()}<p class="fee sm" role="note"><b>Setup, waitstaff and delivery are not included</b> in these prices.</p></div></details>` : '';
-
-  const views = [
-    () => `<h1>What would you like to order?</h1><p class="lead">Boards are sized to your group. Boxes are individual. The grazing menu is priced by the piece.</p>
-<div class="pick" role="radiogroup" aria-label="Product">${[['c', 'board-top', 'Charcuterie board', 'Cheeses and cold cuts', 'Priced by guests'], ['b', 'cheese-board', 'Cheese board', 'Cheeses only', 'Priced by guests'], ['lm', 'grazing-box', 'Little Moment', '1 Mini Delight and 1 sweet', 'From ' + money(boxOf('lm').from)], ['gs', 'box-branded', 'Gather & Share', '2 Mini Delights and 1 sweet', 'From ' + money(boxOf('gs').from)], ['g', 'happiness-cups', 'Grazing menu', 'Mini sandwiches, bites, salads, sweets, bakery and Happiness Cups', 'From ' + money(Math.min(...GM.map(i => i.price)))]].map(p => `<label${p[0] === 'g' ? ' class="wide"' : ''}><span class="ph" style="padding:0"><img src="img/${p[1]}.jpg" alt=""></span><input type="radio" name="kind" id="k-${p[0]}" value="${p[0]}" ${S.kind === p[0] ? 'checked' : ''}><b>${esc(p[2])}</b><span>${p[3]}</span><span class="from">${p[4]}</span></label>`).join('')}</div>
-<p style="margin-top:28px">More than ${M.maxGuests} guests, or a grazing table? <a href="{{catering}}">Request a catering quote</a></p>`,
-
-    () => {
-      if (isBox()) { const b = boxOf(S.kind), two = S.kind === 'gs'; return `<h1>${esc(b.name)}</h1><p>${esc(b.incl)}</p>
-<div class="q"><label for="b-qty">How many boxes?</label><div class="num"><button type="button" data-n="-1" aria-label="One fewer">–</button><input id="b-qty" type="number" min="1" max="200" inputmode="numeric" value="${S.qty}"><button type="button" data-n="1" aria-label="One more">+</button></div></div>
-<fieldset class="q"><legend class="lab">${two ? 'First Mini Delight' : 'Your Mini Delight'}</legend>${chips('b-mini1', M.minis, [S.mini1], 'radio')}</fieldset>
-${two ? `<fieldset class="q"><legend class="lab">Second Mini Delight</legend><p class="hint">It can be the same as the first.</p>${chips('b-mini2', M.minis, [S.mini2], 'radio')}</fieldset>` : ''}
-<fieldset class="q"><legend class="lab">Something sweet</legend>${chips('b-sweet', M.sweets, [S.sweet], 'radio')}</fieldset>
-<fieldset class="q"><legend class="lab">Your spread</legend>${chips('b-spread', C.spreads || ['Honey', 'Jam'], [S.spread], 'radio')}</fieldset>${star}
-<div class="q"><label for="b-req">Special requests (optional)</label><p class="hint">For example, different Mini Delights across several boxes, or name labels.</p><textarea id="b-req" maxlength="500">${esc(S.boxReq)}</textarea></div>
-${gExtra()}<p class="hint">Want both kinds of box? Send a separate request for each.</p>`; }
-      if (isG()) return `<h1>Our grazing menu</h1><p>Choose what you’d like and how many. Prices are in EGP.</p><p class="fee" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><b>Setup, waitstaff and delivery are not included</b> in these prices. We confirm them with you before you pay.</span></p>
-<div class="q"><label for="b-guests">How many guests?</label><div class="num"><button type="button" data-n="-1" aria-label="One fewer guest">–</button><input id="b-guests" type="number" min="1" max="500" inputmode="numeric" value="${S.guests}"><button type="button" data-n="1" aria-label="One more guest">+</button></div><p class="hint">So we can tell you if it’s enough food.</p></div>
-${occ()}<div class="gx-b gx-full" id="b-items">${gList()}</div>
-<p class="hint">Planning a full grazing table or a big event? <a href="{{catering}}">Request a catering quote</a></p>`;
-      const L = lim(), z = size(), acc = M.accByStyle[S.style];
-      return `<h1>Your ${S.kind === 'c' ? 'charcuterie' : 'cheese'} board</h1>
-<div class="q"><label for="b-guests">How many guests?</label><div class="num"><button type="button" data-n="-1" aria-label="One fewer guest">–</button><input id="b-guests" type="number" min="1" max="${M.maxGuests}" inputmode="numeric" value="${S.guests}"><button type="button" data-n="1" aria-label="One more guest">+</button><em>${esc(z.name)} board</em></div><p class="hint">More than ${M.maxGuests} guests? Choose your favourites below and we’ll advise on the right selection, or <a href="{{catering}}">ask for a catering quote</a>.</p></div>
-${occ()}
-<fieldset class="q"><legend class="lab">How filling should it be?</legend><div class="styles" id="b-style">${M.styles.map(s => `<label class="lab"><input type="radio" name="style" id="s-${s.i}" value="${s.i}" ${S.style === s.i ? 'checked' : ''}>${esc(s.label)}<span>${esc(s.desc.charAt(0).toUpperCase() + s.desc.slice(1))}</span></label>`).join('')}</div></fieldset>
-<fieldset class="q"><legend class="lab">Cheeses</legend><p class="hint">Choose up to ${L.ch} for ${S.guests} ${S.guests === 1 ? 'guest' : 'guests'}. You’ve chosen ${S.cheeses.length}.</p>${chips('b-cheeses', M.cheeses.map(x => x.name), S.cheeses, 'checkbox', S.cheeses.length >= L.ch)}</fieldset>
-${S.kind === 'c' ? `<fieldset class="q"><legend class="lab">Cold cuts</legend><p class="hint">Choose up to ${L.co}. You’ve chosen ${S.colds.length}.</p>${chips('b-colds', M.colds.map(x => x.name), S.colds, 'checkbox', S.colds.length >= L.co)}</fieldset>` : ''}
-<fieldset class="q"><legend class="lab">Accompaniments</legend><p class="hint">All of these come with your board. Untick anything you’d like left out.</p>${chips('b-acc', acc, acc.filter(a => !S.leaveOut.includes(a)), 'checkbox')}</fieldset>
-${star}${gExtra()}`;
-    },
-
-    () => `<h1>Review your choices</h1><p>Happy with it? Next, tell us who it’s for and where it’s going.</p>
-<div class="rev"><section><div class="hd"><h3>${isG() ? 'Your order' : isBox() ? 'Your box' : 'Your board'}</h3><button class="link" type="button" data-go="1">Change</button></div><dl class="rows">${dl(rowsBuild())}</dl></section>
-<section><h3>Estimated total</h3><p class="tot" id="r-total" style="color:var(--wine)">–</p><p class="fee" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><b>Setup and delivery are not included</b> in this price. We confirm both with you before you pay.</span></p></section></div>`,
-
-    () => { const t = new Date(); t.setDate(t.getDate() + (C.minDaysAhead || 0)); const min = [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-'), del = D.delivery === 'Delivery'; return `<h1>Your details</h1><p>So we know who it’s for, and where and when to bring it.</p>
-<div class="f2" style="margin-top:30px">
-${field('name', 'Full name', '', 'autocomplete="name" maxlength="120"')}
-${field('email', 'Email', '', 'type="email" autocomplete="email" maxlength="120"')}
-${field('phone', 'WhatsApp number', 'Include your country code. We’ll confirm your order here.', 'type="tel" autocomplete="tel" placeholder="+20" maxlength="40"', 'full')}
-${field('date', 'Event date', '', `type="date" min="${min}"`)}
-${field('time', 'Start time (optional)', '', 'type="time"')}
-<fieldset class="full"><legend class="lab">Delivery or collection?</legend>${chips('d-delivery', M.delivery, [D.delivery], 'radio')}</fieldset>
-${field('location', del ? 'Venue name and area' : 'Event venue and area', '', 'placeholder="For example, Zamalek, Cairo" maxlength="300"', 'full')}
-${field('maps', del ? 'Google Maps link' : 'Google Maps link (optional)', del ? 'In Google Maps, find the place, tap Share and copy the link. The delivery fee depends on the area.' : '', 'type="url" placeholder="https://maps.app.goo.gl/…" maxlength="500"', 'full')}
-<div class="full"><label for="d-dietary">Allergies or dietary needs</label><p class="hint" id="h-dietary">Our food contains dairy, wheat and nuts, and some items contain fish. Tell us about any allergy among your guests.</p><textarea id="d-dietary" data-d="dietary" maxlength="500" aria-describedby="h-dietary">${esc(D.dietary)}</textarea></div>
-<div class="full"><label for="d-notes">Anything else? (optional)</label><textarea id="d-notes" data-d="notes" maxlength="900" placeholder="A surprise, access instructions, a preferred delivery time">${esc(D.notes)}</textarea></div></div>`; },
-
-    () => `<h1>Send your order</h1><p>Next, WhatsApp opens with your order written out. We reply with our InstaPay details, and your order is confirmed once the payment arrives.</p>
-<div class="rev"><section><div class="hd"><h3>${isG() ? 'Your order' : isBox() ? 'Your box' : 'Your board'}</h3><button class="link" type="button" data-go="1">Change</button></div><dl class="rows">${dl(rowsBuild())}</dl></section>
-<section><div class="hd"><h3>Your details</h3><button class="link" type="button" data-go="3">Change</button></div><dl class="rows">${dl([['Name', D.name], ['Email', D.email], ['WhatsApp', D.phone], ['Date', nice(D.date) + (D.time ? ', ' + D.time : '')], ['Delivery', D.delivery], ['Venue', D.location], ['Map', D.maps], ['Allergies', D.dietary || 'None given'], ['Notes', D.notes]].filter(r => r[1]))}</dl></section>
-<section><h3>Estimated total</h3><p class="tot" id="r-total" style="color:var(--wine)">–</p><p class="fee" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><b>Setup and delivery are not included</b> in this price. We confirm both with you before you pay.</span></p></section></div>`
-  ];
-
-  const links = h => h.replace(/\{\{(\w+)\}\}/g, (_, p) => window.MIMI_LINK(p));
-  const err = (m, el) => { $('#o-err').textContent = m || ''; $$('#o-body [aria-invalid]').forEach(e => e.removeAttribute('aria-invalid')); if (m && el) { const e = $(el); if (e) { if (e.matches('input,select,textarea')) e.setAttribute('aria-invalid', 'true'); (e.matches('input,select,textarea') ? e : $('input:not(:disabled)', e) || e).focus(); } } return !m; };
-  const check = n => {
-    if (n === 0) return S.kind ? err() : err('Choose what you’d like to order.', '.pick');
-    if (n === 1) {
-      if (isBox()) { if (!S.mini1) return err('Choose your Mini Delight.', '#b-mini1'); if (S.kind === 'gs' && !S.mini2) return err('Choose your second Mini Delight.', '#b-mini2'); if (!S.sweet) return err('Choose your sweet.', '#b-sweet'); if (!S.spread) return err('Choose honey or jam.', '#b-spread'); return err(); }
-      if (isG()) { if (!picked().length) return err('Add at least one item from the menu.', '#b-items'); if (!S.occasion) return err('Choose the occasion.', '#b-occ'); if (S.occasion === 'Other' && !S.occOther.trim()) return err('Tell us the occasion.', '#b-occo'); return err(); }
-      if (!S.cheeses.length) return err('Choose at least one cheese.', '#b-cheeses');
-      if (S.kind === 'c' && !S.colds.length) return err('Choose at least one cold cut.', '#b-colds');
-      if (!S.occasion) return err('Choose the occasion.', '#b-occ');
-      if (S.occasion === 'Other' && !S.occOther.trim()) return err('Tell us the occasion.', '#b-occo');
-      return err();
+  function render() {
+    const isBox = S.product === 'box';
+    k('tBoard').className = isBox ? '' : 'on'; k('tBox').className = isBox ? 'on' : '';
+    k('tBoard').setAttribute('aria-pressed', !isBox); k('tBox').setAttribute('aria-pressed', isBox);
+    k('boardFlow').hidden = isBox; k('boxFlow').hidden = !isBox;
+    if (!isBox) {
+      cards(k('boardCards'), [{ k: 'c', title: 'Charcuterie board', sub: 'Cheeses and cold cuts', img: IMG.c }, { k: 'b', title: 'Cheese board', sub: 'Cheeses only', img: IMG.b }],
+        x => x.k === S.board, x => { S.board = x.k; if (x.k === 'b') S.colds = []; trim(); render(); });
+      cards(k('styleCards'), M.styles.map(s => ({ k: s.i, title: s.label, sub: STYLE_DESC[s.i] || s.desc })), x => x.k === S.style, x => { S.style = x.k; render(); });
+      const L = limits();
+      k('guests').value = S.guests;
+      k('sizeBadge').textContent = L.name ? L.name + ' board' : '';
+      k('guestNote').textContent = S.guests > M.maxGuests ? 'For more than ' + M.maxGuests + ' guests, please send your order and Mimi will tailor it for you.' : '';
+      k('cheeseHint').textContent = L.cheese ? 'Choose up to ' + L.cheese + (L.cheese === 1 ? ' cheese' : ' cheeses') + ' for ' + S.guests + ' guests.' : 'Choose your cheeses.';
+      chips(k('cheeseChips'), M.cheeses, S.cheeses, L.cheese, false);
+      k('coldSec').hidden = S.board !== 'c';
+      k('coldHint').textContent = L.cold ? 'Choose up to ' + L.cold + (L.cold === 1 ? ' cold cut.' : ' cold cuts.') : 'Choose your cold cuts.';
+      chips(k('coldChips'), M.colds, S.colds, L.cold, false);
+      chips(k('accChips'), M.acc || [...new Set([].concat(...(M.accByStyle || [])))], S.leaveOut, 0, true);
+      renderGuides();
+    } else {
+      cards(k('boxCards'), M.boxes.map(b => ({ k: b.name, title: b.name + ' · from ' + money(b.from), sub: b.incl, img: /little/i.test(b.name) ? IMG.lm : /gather|share/i.test(b.name) ? IMG.gs : '' })), x => x.k === S.box, x => { S.box = x.k; render(); });
+      k('qty').value = S.qty;
+      k('mini2Wrap').hidden = !two();
+      renderBoxLabels();
     }
-    if (n === 3) {
-      if (!D.name.trim()) return err('Add your name.', '#d-name');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(D.email.trim())) return err('Check your email address. It should look like name@example.com.', '#d-email');
-      if (D.phone.replace(/\D/g, '').length < 8) return err('Add your full WhatsApp number, with the country code.', '#d-phone');
-      if (!D.date) return err('Choose your event date.', '#d-date');
-      if ($('#d-date') && D.date < $('#d-date').min) return err('That date is too soon. Choose a later one.', '#d-date');
-      if (!D.delivery) return err('Choose delivery or collection.', '#d-delivery');
-      if (!D.location.trim()) return err('Add your venue name and area.', '#d-location');
-      if (D.delivery === 'Delivery' && !D.maps.trim()) return err('Paste a Google Maps link so we can find your venue.', '#d-maps');
-      if (D.maps.trim() && !/^https?:\/\/\S+$/.test(D.maps.trim())) return err('The map link should start with https://. Copy it from Share in Google Maps.', '#d-maps');
-      return err();
+    requestQuote();
+  }
+  const selection = () => ({ product: S.product, board: S.board, guests: S.guests, style: S.style, occasion: S.occasion, cheeses: S.cheeses.slice(), colds: S.colds.slice(), leaveOut: S.leaveOut.slice(), box: S.box, qty: S.qty, mini1: k('mini1').value, mini2: k('mini2').value, sweet: k('sweet').value });
+  function requestQuote() {
+    clearTimeout(timer); k('amt').style.opacity = .55;
+    timer = setTimeout(async () => { const my = ++seq; let q; try { q = await call('quote', selection()); } catch (e) { q = { ok: false, msg: 'Could not calculate right now.' }; } if (my === seq) showQuote(q); }, 250);
+  }
+  function showQuote(q) {
+    lastQuote = q; k('amt').style.opacity = 1;
+    if (q && q.ok) {
+      k('barLbl').textContent = q.from ? 'Starting from' : 'Estimated total';
+      k('amt').textContent = money(q.price);
+      k('barSub').textContent = q.from ? (S.product === 'box' ? 'Choose your Mini Delight and sweet for your exact price' : (S.board === 'c' ? 'Choose your cheeses and cold cuts' : 'Choose your cheeses') + ' for your exact price') : 'Setup and delivery not included';
+    } else {
+      k('barLbl').textContent = 'Estimated total'; k('amt').textContent = '–';
+      k('barSub').textContent = (q && q.msg) || (S.product === 'box' ? 'Choose a box to see the price' : '');
     }
-    return err();
+    renderSummary();
+  }
+  const rowsNow = () => {
+    const rows = [], none = 'Not chosen yet';
+    if (S.product === 'box') {
+      rows.push(['Box', S.box || none]); rows.push(['Number of boxes', String(S.qty)]);
+      rows.push([two() ? 'Mini Delights' : 'Mini Delight', [k('mini1').value, two() ? k('mini2').value : ''].filter(String).join(' + ') || none]);
+      rows.push(['Sweet', k('sweet').value || none]);
+    } else {
+      const L = limits(), st = M.styles[S.style];
+      rows.push(['Board', S.board === 'c' ? 'Charcuterie board' : 'Cheese board']);
+      rows.push(['Guests', S.guests + (S.guests === 1 ? ' person' : ' people')]);
+      rows.push(['Serving style', st ? st.label : none]);
+      if (L.name) rows.push(['Board size', L.name]);
+      if (S.occasion) rows.push(['Occasion', S.occasion === 'Other' && k('occOther').value.trim() ? k('occOther').value.trim() : S.occasion]);
+      rows.push(['Cheeses', S.cheeses.join(', ') || none]);
+      if (S.board === 'c') rows.push(['Cold cuts', S.colds.join(', ') || none]);
+      rows.push(['Accompaniments', S.leaveOut.length ? 'All except ' + S.leaveOut.join(', ') : 'All included']);
+    }
+    return rows;
   };
-  const reach = () => !S.kind ? 0 : S.max || 0;
-  const draw = () => {
-    $('#o-body').innerHTML = links(views[S.step]());
-    $('#o-prog').innerHTML = STEPS.map((s, i) => `<li><button type="button" data-go="${i}" ${i === S.step ? 'aria-current="step"' : ''} ${i > reach() ? 'disabled' : ''}>${i + 1}. ${s}</button></li>`).join('');
-    const next = ['Continue', 'Review your choices', 'Add your details', 'Continue', 'Send order request'][S.step];
-    $('#o-nav').innerHTML = `<button class="btn" type="button" id="o-next">${next}</button>${S.step ? '<button class="btn line" type="button" id="o-back">Back</button>' : ''}`;
-    $('#o-next2').textContent = S.step === 4 ? 'Send request' : S.step === 1 ? 'Review' : 'Continue';
-    side(); total(); save(); look();
-  };
-  let pl = null; const look = () => { const h = $('#o-pl'), on = S.step === 1 && (S.kind === 'c' || S.kind === 'b') && M && window.MIMI_PLATE; h.hidden = !on; if (!on) return; if (!pl) pl = window.MIMI_PLATE($('.mb-c', h)); pl.set({ ...S, acc: M.accByStyle[S.style].filter(a => !S.leaveOut.includes(a)) }); }; window.MIMI_LOOK = () => { if (M) look(); };
-  const redraw = () => { const id = document.activeElement && document.activeElement.id; draw(); if (id && document.getElementById(id)) document.getElementById(id).focus(); };
-  const go = n => { S.step = n; S.max = Math.max(S.max || 0, n); err(); draw(); const bd = $('#o-body'); bd.classList.remove('step'); void bd.offsetWidth; bd.classList.add('step'); scrollTo({ top: 0, behavior: 'instant' }); const h = $('#o-body h1'); h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); };
-  const next = () => { if (busy) return; if (!check(S.step)) return; S.step < 4 ? go(S.step + 1) : send(); };
-  const tidy = () => { if (isBox() || isG() || !S.kind) return; S.guests = Math.min(S.guests, M.maxGuests); const L = lim(); S.cheeses = S.cheeses.slice(0, L.ch); S.colds = S.colds.slice(0, L.co); S.leaveOut = S.leaveOut.filter(a => M.accByStyle[S.style].includes(a)); };
-  const setKind = k => { if (S.kind !== k) { S.kind = k; S.max = 0; if (k === 'c' || k === 'b') tidy(); else if (k === 'g' && S.guests < 10) S.guests = 10; } };
+  function renderSummary() {
+    if (!M) return;
+    const q = lastQuote, ok = q && q.ok;
+    k('sum').innerHTML = rowsNow().map(r => '<div class="r"><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
+      '<div class="tot"><span>' + (ok && q.from ? 'Starting from' : 'Estimated total') + '</span><b>' + (ok ? money(q.price) : '–') + '</b></div>' +
+      '<p class="fee sm" role="note"><b>Setup and delivery are not included.</b> Delivery fee and availability are confirmed by Mimi on WhatsApp before you pay.</p>';
+  }
+  const fillSelect = (sel, list, ph) => { sel.innerHTML = ''; if (ph) { const o = el('option', '', esc(ph)); o.value = ''; sel.appendChild(o); } (list || []).forEach(v => { const o = el('option', '', esc(v)); o.value = v; sel.appendChild(o); }); };
+  const setGuests = n => { S.guests = Math.max(1, Math.min(200, Math.floor(Number(n) || 1))); trim(); render(); };
+  const setQty = n => { S.qty = Math.max(1, Math.min(200, Math.floor(Number(n) || 1))); render(); };
 
-  const send = async () => {
-    for (const n of [1, 3]) if (!check(n)) { const m = $('#o-err').textContent; go(n); check(n); $('#o-err').textContent = m; return; }
-    busy = true; $$('#o-next,#o-next2').forEach(b => { b.disabled = true; b.textContent = 'Sending…'; });
-    const o = { ...selection(), ...D, occOther: S.occOther, boxReq: S.boxReq };
+  async function send() {
+    if (busy) return;
+    k('err').textContent = '';
+    const o = selection();
+    ['name', 'phone', 'email', 'date', 'delivery', 'location', 'dietary', 'notes', 'mini1', 'mini2', 'sweet', 'boxReq', 'occOther', 'maps'].forEach(f => { o[f] = k(f).value; });
+    let e = '';
+    if (o.product === 'board') {
+      if (!o.cheeses.length) e = 'Please choose at least one cheese.';
+      else if (o.board === 'c' && !o.colds.length) e = 'Please choose at least one cold cut.';
+      else if (!o.occasion) e = 'Please choose the occasion.';
+      else if (o.occasion === 'Other' && !o.occOther.trim()) e = 'Please tell us the occasion.';
+      else if (o.guests > M.maxGuests) e = 'For more than ' + M.maxGuests + ' guests, please mention the details in the notes and choose ' + M.maxGuests + ' guests.';
+    } else if (!o.box) e = 'Please choose a box.';
+    else if (!o.mini1 || !o.sweet || (two() && !o.mini2)) e = 'Please choose what goes inside your box.';
+    if (!e && (!o.name.trim() || !o.phone.trim())) e = 'Please add your name and WhatsApp number.';
+    if (!e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email.trim())) e = 'Please add a valid email address.';
+    if (!e && !o.location.trim()) e = 'Please add your venue name and area.';
+    if (!e && /deliver/i.test(o.delivery) && !o.maps.trim()) e = 'Please paste your Google Maps location link.';
+    if (!e && o.maps.trim() && !/^https?:\/\/\S+$/.test(o.maps.trim())) e = 'Please paste a full Google Maps link (starting with https://).';
+    if (!e && !o.date) e = 'Please choose your event date.';
+    if (!e && !o.delivery) e = 'Please choose delivery or collection.';
+    if (e) { k('err').textContent = e; return; }
     /* spaced out so Google Sheets keeps it as text and the leading 0 stays */
-    o.phone = /^\+?\d{8,}$/.test(D.phone.replace(/[\s-]/g, '')) ? D.phone.replace(/[\s-]/g, '').replace(/^(\+?\d{3})(\d{3,4})(\d+)$/, '$1 $2 $3') : D.phone.trim();
-    const ref = 'MG-' + new Date().toISOString().slice(5, 10).split('-').reverse().join('') + '-' + Array.from({ length: 3 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-    const ex = exSum(), exTxt = ex ? 'Extras from the grazing menu: ' + exLines().join('; ') + '. Extras total: ' + money(ex) + (exFrom() ? ' (starting prices)' : '') : '';
-    delete o.time; o.notes = ['Order ref: ' + ref, D.time ? 'Event start time: ' + D.time : '', S.spread ? 'Spread: ' + S.spread : '', exTxt, D.notes].filter(Boolean).join('\n');
-    let r;
-    if (isG()) {
-      /* grazing-menu orders go to the catering tab of the sheet; WhatsApp carries them either way */
-      const a = { 'Full name': D.name, 'Email address': D.email, 'Contact number (WhatsApp)': o.phone, 'What type of event are you hosting?': S.occasion === 'Other' ? S.occOther : S.occasion, 'What is the event date?': D.date, 'What time will the event take place?': D.time, 'What is the event location?': [D.delivery, D.location, D.maps].filter(Boolean).join(', '), 'How many guests are expected?': String(S.guests), 'Would you like any additional items?': 'Grazing menu order: ' + exLines().join('; ') + '. Total ' + (exFrom() ? 'from ' : '') + money(ex), 'Does anyone have food allergies or dietary requirements?': D.dietary, 'What else would you like us to know about your event?': ['Order ref: ' + ref, D.notes].filter(Boolean).join('. ') };
-      let saved = false; try { const x = await call('submitCatering', a); saved = !!(x && x.ok); } catch (e) {}
-      r = { ok: true, price: ex, saved };
-    } else try { r = await call('submitOrder', o); } catch (e) { r = { ok: false, msg: 'Your order may not have reached us because the connection dropped. Check your internet, and message us before sending it again.' }; }
-    busy = false; $$('#o-next,#o-next2').forEach(b => { b.disabled = false; });
-    if (!r || !r.ok) { draw(); return err((r && r.msg) || 'Something went wrong. Please try again.'); }
-    /* the order is already saved; WhatsApp carries it to Mimi's with everything written out, ready for payment */
-    const base = isG() ? 0 : r.price || (Q && Q.ok && !Q.from ? Q.price : 0), price = isG() ? ex : base ? base + ex : 0, fromP = isG() && exFrom(), lines = rowsBuild().filter(x => x[1]).map(x => x[0] + ': ' + String(x[1]).replace(/<[^>]*>/g, ''));
-    const msg = ["Hello Mimi's! I'd like to place an order.", '', 'Order: ' + ref, ...lines, price ? 'Total: ' + (fromP ? 'from ' : '') + money(price) + ' (setup and delivery not included)' : '', 'Event date: ' + nice(D.date) + (D.time ? ', ' + D.time : ''), D.delivery ? D.delivery + (D.location ? ': ' + D.location : '') : '', 'Name: ' + D.name, '', "I'd like to proceed with payment."].filter((x, i, a) => x || a[i - 1]).join('\n');
-    $('#o-msg').textContent = 'Thank you for choosing Mimi’s. We’ve received your order' + (price ? ' with an estimated total of ' + (fromP ? 'from ' : '') + money(price) + ', excluding delivery' : '') + '. Mimi will be in touch with you on WhatsApp to confirm your order, final pricing, and delivery fee.';
-    $('#o-ref').textContent = 'Order ' + ref; $('#o-tot').textContent = price ? (fromP ? 'From ' : '') + money(price) : 'Price to be confirmed';
-    const w = $('#o-wa'), num = (C.whatsapp || '').replace(/\D/g, '');
-    if (num || PV) { w.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg); w.onclick = null; }
-    else { w.lastChild.textContent = 'Send your order on Instagram'; w.firstElementChild.style.display = 'none'; w.href = C.instagram; w.onclick = () => { try { navigator.clipboard.writeText(msg); } catch (e) {} }; }
-    $('#o-got').textContent = PV ? 'This is a preview, so nothing was sent. On your website, the order is saved in your Orders sheet before WhatsApp opens.' + (num ? '' : ' Add your WhatsApp number in config.js so the button opens your chat.') : isG() && !r.saved ? 'Send the WhatsApp message so your order reaches us.' : num ? 'Your order is saved with us, so nothing is lost if you close WhatsApp.' : 'Your order is saved with us. Your message is copied: paste it into our Instagram chat.';
-    $('#order-app').hidden = true; $('#o-thanks').hidden = false; S = blank(); D = noDetails(); Q = null; save(); scrollTo(0, 0); $('#o-thanks').focus();
+    const ph = o.phone.replace(/[\s-]/g, ''); if (/^\+?\d{8,}$/.test(ph)) o.phone = ph.replace(/^(\+?\d{3})(\d{3,4})(\d+)$/, '$1 $2 $3');
+    busy = true; k('send').disabled = true; k('send').textContent = 'Sending…';
+    let r; try { r = await call('submitOrder', o); } catch (x) { r = null; }
+    busy = false; k('send').disabled = false; k('send').textContent = 'Send my order';
+    if (!r || !r.ok) { k('err').textContent = (r && r.msg) || 'Something went wrong. Please try again or message Mimi on WhatsApp.'; return; }
+    k('thxTotal').textContent = r.price ? 'We’ve received your order with an estimated total of ' + money(r.price) + ', excluding delivery.' : 'We’ve received your order.';
+    const num = (C.whatsapp || '').replace(/\D/g, ''), wa = k('wa');
+    if (num) {
+      const msg = ["Hello Mimi's! I've just sent an order on your website.", '', ...rowsNow().map(x => x[0] + ': ' + x[1]), r.price ? 'Estimated total: ' + money(r.price) + ' (setup and delivery not included)' : '', 'Event date: ' + o.date, 'Name: ' + o.name].filter(x => x !== null).join('\n');
+      wa.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg); wa.hidden = false;
+    } else wa.hidden = true;
+    k('main').hidden = true; k('bar').hidden = true; $('.oc-head').hidden = true; k('thanks').hidden = false; scrollTo(0, 0); k('thanks').focus();
+  }
+  const again = () => {
+    S = fresh(); lastQuote = null;
+    ['occasion', 'occOther', 'mini1', 'mini2', 'sweet', 'boxReq', 'notes', 'dietary', 'date', 'location', 'maps', 'delivery'].forEach(f => { k(f).value = ''; });
+    k('occOtherWrap').hidden = true; k('err').textContent = '';
+    k('thanks').hidden = true; $('.oc-head').hidden = false; k('main').hidden = false; k('bar').hidden = false; scrollTo(0, 0); render();
   };
-
-  const app = $('#order-app');
-  app.addEventListener('click', e => {
-    const t = e.target.closest('button'); if (!t || t.disabled) return;
-    if (t.id === 'o-next' || t.id === 'o-next2') next();
-    else if (t.id === 'o-back') go(S.step - 1);
-    else if (t.dataset.go) { const n = +t.dataset.go; if (n <= S.step || check(S.step)) go(n); }
-    else if (t.dataset.x) { const k = t.dataset.k; S.extras = { ...(S.extras || {}) }; S.extras[k] = Math.max(0, Math.min(99, (S.extras[k] || 0) + +t.dataset.x)); if (!S.extras[k]) delete S.extras[k]; err(); const open = !!$('.gx[open]'); redraw(); if (open && $('.gx')) $('.gx').open = true; const b = $(`[data-k="${k}"][data-x="${t.dataset.x}"]`); if (b && !b.disabled) b.focus(); else if (b) $(`[data-k="${k}"][data-x="1"]`).focus(); quote(); }
-    else if (t.dataset.n) { const i = $('input', t.parentNode); i.value = (+i.value || 1) + +t.dataset.n; i.dispatchEvent(new Event('change', { bubbles: true })); }
-  });
-  app.addEventListener('input', e => { const t = e.target; if (t.dataset.d) { D[t.dataset.d] = t.value; t.removeAttribute('aria-invalid'); } if (t.id === 'b-req') { S.boxReq = t.value; save(); } if (t.id === 'b-occo') { S.occOther = t.value; save(); side(); } });
-  app.addEventListener('change', e => {
-    const t = e.target, on = n => $$('#' + n + ' input:checked').map(x => x.value), clamp = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v) || a));
-    if (t.name === 'kind') { setKind(t.value); err(); draw(); $('#k-' + t.value).focus(); return quote(); }
-    if (t.id === 'b-guests') { S.guests = clamp(t.value, 1, isG() ? 500 : M.maxGuests); tidy(); }
-    else if (t.id === 'b-qty') S.qty = clamp(t.value, 1, 200);
-    else if (t.name === 'style') { S.style = +t.value; tidy(); }
-    else if (t.name === 'b-cheeses') S.cheeses = on('b-cheeses');
-    else if (t.name === 'b-colds') S.colds = on('b-colds');
-    else if (t.name === 'b-acc') S.leaveOut = $$('#b-acc input:not(:checked)').map(x => x.value);
-    else if (t.name === 'b-mini1') S.mini1 = t.value;
-    else if (t.name === 'b-mini2') S.mini2 = t.value;
-    else if (t.name === 'b-sweet') S.sweet = t.value;
-    else if (t.name === 'b-spread') S.spread = t.value;
-    else if (t.id === 'b-occ') { S.occasion = t.value; err(); return redraw(); }
-    else if (t.name === 'd-delivery') { D.delivery = t.value; err(); return redraw(); }
-    else return;
-    err(); redraw(); quote();
-  });
-  $('#o-again').onclick = () => { $('#o-thanks').hidden = true; app.hidden = false; go(0); quote(); };
-  window.mimiPick = k => { if (!M) return; setKind(k); const s0 = store.get('mimi.start'); if (s0 && s0.kind === k) { S = { ...S, ...s0 }; if (!isBox()) tidy(); } store.set('mimi.start', null); $('#o-thanks').hidden = true; app.hidden = false; S.step = 1; S.max = Math.max(S.max || 0, 1); store.set('mimi.pick', null); err(); draw(); quote(); };
-
-  const boot = async saved => {
-    try { M = await menuOnce(); if (M === BASE && !PV) throw 0; } catch (e) {
-      $('#o-body').innerHTML = '<h1>The menu didn’t load</h1><p class="lead">Check your internet connection and try again. If it keeps happening, message us on Instagram and we’ll take your order there.</p><div class="acts"><button class="btn" type="button" id="o-retry">Try again</button></div>';
-      $('#o-retry').onclick = () => boot(saved); return;
+  /* choices carried from the menu page's "Order this" or a "Build your board" button */
+  const pickUp = p => {
+    const s = store.get('mimi.start'); store.set('mimi.start', null); store.set('mimi.pick', null);
+    if (!p && !s) return;
+    const kind = (s && s.kind) || p;
+    if (kind === 'lm' || kind === 'gs') {
+      S.product = 'box'; const b = M.boxes.find(x => /little/i.test(x.name) === (kind === 'lm')); S.box = b ? b.name : '';
+      if (s) { S.qty = s.qty || 1; ['mini1', 'mini2', 'sweet'].forEach(f => { if (s[f] && (f === 'sweet' ? M.sweets : M.minis).includes(s[f])) k(f).value = s[f]; }); }
+    } else if (kind === 'c' || kind === 'b') {
+      S.product = 'board'; S.board = kind;
+      if (s) { S.guests = s.guests || S.guests; S.style = s.style ?? S.style; const n = l => l.map(x => x.name); S.cheeses = (s.cheeses || []).filter(x => n(M.cheeses).includes(x)); S.colds = kind === 'c' ? (s.colds || []).filter(x => n(M.colds).includes(x)) : []; S.leaveOut = (s.leaveOut || []).slice(); trim(); }
     }
-    const s = saved.S || store.get('mimi.order'); if (s && typeof s === 'object') S = { ...blank(), ...s }; if (saved.D) D = { ...D, ...saved.D };
-    const names = l => l.map(x => x.name);
-    S.cheeses = S.cheeses.filter(x => names(M.cheeses).includes(x)); S.colds = S.colds.filter(x => names(M.colds).includes(x)); if (!isG()) S.guests = Math.min(S.guests, M.maxGuests); S.extras = Object.fromEntries(Object.entries(S.extras || {}).filter(([k, v]) => GM.some(i => i.id === k) && v > 0));
-    if (!(C.spreads || ['Honey', 'Jam']).includes(S.spread)) S.spread = '';
-    if (!M.minis.includes(S.mini1)) S.mini1 = ''; if (!M.minis.includes(S.mini2)) S.mini2 = ''; if (!M.sweets.includes(S.sweet)) S.sweet = '';
-    if (S.step > 4) S.step = 0; if (S.step > 3 && !D.name) S.step = 3;
-    if (S.kind) tidy();
-    const p = store.get('mimi.pick'); if (p) window.mimiPick(p); else { draw(); quote(); }
   };
-  const hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => ({ S, D }));
-  let up = false; const once = d => { if (!up) { up = true; boot(d || {}); } }; if (hot && hot.ready) { try { hot.ready(once); } catch (e) {} setTimeout(once, 700); } else once();
+  window.mimiPick = p => { if (!M) return; pickUp(p); if (!k('thanks').hidden) again(); else render(); };
+
+  const boot = async () => {
+    try { M = await menuOnce(); if (M === BASE && !PV) throw 0; } catch (e) {
+      k('loading').innerHTML = 'Sorry, the order page could not load. <button type="button" class="oc-link" id="k-retry">Try again</button>'; k('retry').onclick = () => { k('loading').textContent = 'Loading the menu…'; boot(); }; return;
+    }
+    k('loading').hidden = true; k('main').hidden = false; k('bar').hidden = false;
+    fillSelect(k('occasion'), M.occasions, 'Choose the occasion');
+    fillSelect(k('delivery'), M.delivery, 'Choose one');
+    fillSelect(k('mini1'), M.minis, 'Choose a Mini Delight'); fillSelect(k('mini2'), M.minis, 'Choose a Mini Delight');
+    fillSelect(k('sweet'), M.sweets, 'Choose a sweet');
+    const t = new Date(); t.setDate(t.getDate() + 1); k('date').min = [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-');
+    k('tBoard').onclick = () => { S.product = 'board'; render(); };
+    k('tBox').onclick = () => { S.product = 'box'; render(); };
+    k('gMinus').onclick = () => setGuests(S.guests - 1); k('gPlus').onclick = () => setGuests(S.guests + 1); k('guests').onchange = function () { setGuests(this.value); };
+    k('qMinus').onclick = () => setQty(S.qty - 1); k('qPlus').onclick = () => setQty(S.qty + 1); k('qty').onchange = function () { setQty(this.value); };
+    k('occasion').onchange = function () { S.occasion = this.value; k('occOtherWrap').hidden = this.value !== 'Other'; requestQuote(); };
+    k('occOther').oninput = renderSummary;
+    k('delivery').onchange = () => { k('mapsReq').hidden = !/deliver/i.test(k('delivery').value) && !!k('delivery').value; render(); };
+    k('toDetails').onclick = () => k('sumSec').scrollIntoView({ behavior: 'smooth' });
+    ['mini1', 'mini2', 'sweet'].forEach(f => { k(f).onchange = () => { renderSummary(); requestQuote(); }; });
+    k('send').onclick = send; k('again').onclick = again;
+    pickUp(store.get('mimi.pick'));
+    render();
+  };
+  boot();
 }
 }

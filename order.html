@@ -9,19 +9,140 @@
 <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
 <nav class="nav" id="nav" aria-label="Main"><a href="./" data-nav="home">Home</a><a href="menu.html" data-nav="menu">Menu</a><a href="catering.html" data-nav="catering">Catering</a><a href="story.html" data-nav="story">Our story</a><a href="gallery.html" data-nav="gallery">Gallery</a><a href="faq.html" data-nav="faq">FAQs</a><a href="contact.html" data-nav="contact">Contact</a><a class="btn" href="order.html">Order now</a></nav></div></header>
 <main id="main">
-<div id="order-app"><div class="wrap order"><div>
-<ol class="prog" id="o-prog"></ol>
-<div class="o-pl" id="o-pl" hidden><div class="mb-c"></div></div>
-<div id="o-body" aria-live="off"><p class="lead">Loading the menu…</p></div>
-<p class="err" id="o-err" role="alert"></p>
-<div class="acts" id="o-nav"></div></div>
-<aside class="sumry" aria-label="Your order so far"><h2>Your order</h2><dl class="rows" id="o-side"></dl><p class="tot" id="o-tot">–</p><p class="small" id="o-sub">Your estimate appears here as you choose.</p><p class="fee" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span><b>Setup and delivery are not included</b> in this price. We confirm both with you before you pay.</span></p></aside></div>
-<div class="bar"><div><b id="o-tot2">–</b><span id="o-sub2">Setup and delivery not included</span></div><button class="btn" id="o-next2" type="button">Continue</button></div></div>
-<section class="wine lines thanks" id="o-thanks" hidden tabindex="-1"><img src="img/logo-ivory.png" alt="Mimi’s"><h1>Your order is with us!</h1><p class="o-msg" id="o-msg"></p><p class="o-ref" id="o-ref"></p><p class="o-tot" id="o-tot"></p><p class="o-fee"><b>Setup and delivery are not included</b> in this total. We’ll confirm both with you on WhatsApp before you pay.</p>
-<a class="btn big light" id="o-wa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.100L2 22l5-1.300A10 10 0 1 0 12 2zm5.800 14.100c-.2.700-1.400 1.300-2 1.400-.5.100-1.200.100-1.900-.1-.4-.1-1-.3-1.700-.6-3-1.300-4.900-4.300-5.100-4.500-.1-.2-1.200-1.600-1.200-3s.8-2.200 1-2.500c.3-.3.600-.4.800-.4h.6c.2 0 .4 0 .6.500l.9 2.100c.1.200.1.400 0 .6l-.4.600-.4.500c-.1.100-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.100 1 2.100 1.300 2.400 1.500.3.100.5.100.7-.1l1-1.200c.2-.3.400-.2.700-.1l2 1c.3.100.5.200.5.300.1.100.1.700-.1 1.300z"/></svg>Continue with WhatsApp</a>
-<p class="o-saved" id="o-got">Your order is saved with us, so nothing is lost if you close WhatsApp.</p>
-<ol class="o-steps"><li><b>Send</b><span>Tap the button. Your order is already written in the message.</span></li><li><b>Pay</b><span>We reply with our InstaPay details. Send the transfer and its reference.</span></li><li><b>Confirmed</b><span>Once the payment arrives, we confirm your order.</span></li></ol>
-<div class="acts"><button class="btn line" type="button" id="o-again">Start a new order</button><a class="btn line" href="./">Back to home</a></div></section>
+<div class="oc" id="oc">
+<div class="oc-head"><p class="oc-k">Order with Mimi’s</p><h1>Create your spread</h1><p>Good food brings people to the table. <em>We make you want to stay.</em></p></div>
+<div class="oc-wrap" id="oc-app">
+  <p class="oc-intro" id="k-loading">Loading the menu…</p>
+  <div id="k-main" hidden>
+    <section class="oc-s oc-lead">
+      <p class="oc-lead1">Every gathering deserves something special. Choose one of our boxes or a board made for your guests, and we will take care of the rest.</p>
+      <p class="oc-qh"><b>How it works</b></p>
+      <ol class="oc-guide"><li>Choose Boxes or Boards.</li><li>Build your order. Your estimated price updates as you go.</li><li>Tell us about you and your event.</li><li>Send your order, and we will confirm everything with you on WhatsApp.</li></ol>
+      <p class="fee" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg><span>This is an order enquiry, not a confirmed booking or payment. <b>Setup and delivery are not included</b> in the price: delivery depends on your area, and we confirm both with you separately.</span></p>
+    </section>
+
+    <section class="oc-s"><h2>Choose your product</h2>
+      <p class="oc-hint"><b>Boxes</b> are individual boxes, each with your choice of Mini Delight(s) and a sweet. The price depends on what you choose inside.<br><b>Boards</b> are styled charcuterie or cheese boards, made to suit your number of guests and how much food you need.</p>
+      <p class="oc-q" id="k-pl">What would you like to order? <span class="req">*</span></p>
+      <p class="oc-qh">Choose Boxes or Boards. You will only see the questions for your choice.</p>
+      <div class="oc-tabs" role="group" aria-labelledby="k-pl"><button type="button" id="k-tBoard" class="on" aria-pressed="true">Boards</button><button type="button" id="k-tBox" aria-pressed="false">Boxes</button></div>
+    </section>
+
+    <div id="k-boardFlow">
+      <section class="oc-s"><h2>Your board</h2>
+        <p class="oc-hint">Tell us about your gathering. We use your number of guests and serving style to work out how much food to prepare and how many cheeses and cold cuts your board should have.</p>
+        <p class="oc-q">Which board would you like? <span class="req">*</span></p>
+        <p class="oc-qh">Charcuterie Board: a mix of cheeses and cold cuts (cured meats). Cheese Board: cheeses only.</p>
+        <div class="oc-cards" id="k-boardCards"></div>
+        <label class="oc-q" for="k-guests">How many guests are you expecting? <span class="req">*</span></label>
+        <p class="oc-qh">The number of people who will share the board.</p>
+        <div class="oc-step"><button type="button" id="k-gMinus" aria-label="Fewer guests">−</button><input id="k-guests" type="number" inputmode="numeric" min="1" value="5"><button type="button" id="k-gPlus" aria-label="More guests">+</button><span class="oc-badge" id="k-sizeBadge"></span></div>
+        <p class="oc-muted" id="k-guestNote"></p>
+        <label class="oc-q" for="k-occasion">What is the occasion? <span class="req">*</span></label>
+        <p class="oc-qh">This helps us style your board for the event.</p>
+        <select id="k-occasion"></select>
+        <div id="k-occOtherWrap" hidden><input class="oc-t" id="k-occOther" placeholder="Tell us the occasion" aria-label="Tell us the occasion" style="margin-top:8px"></div>
+        <p class="oc-q">Which serving style suits your event? <span class="req">*</span></p>
+        <p class="oc-qh">This decides how much food we prepare per guest.</p>
+        <div class="oc-cards" id="k-styleCards"></div>
+      </section>
+      <section class="oc-s"><h2 id="k-boardSecTitle">Your charcuterie board</h2>
+        <p class="oc-hint" id="k-guideIntro"></p>
+        <ul class="oc-guide" id="k-varGuide"></ul>
+        <p class="oc-muted">More than 20 guests? Choose your favourites and we will advise on the right selection.</p>
+        <p class="oc-q" id="k-cheeseLabel">Which cheeses would you like on your charcuterie board? <span class="req">*</span></p>
+        <p class="oc-qh" id="k-cheeseHint"></p>
+        <div class="oc-chips" id="k-cheeseChips"></div>
+        <div id="k-coldSec">
+          <p class="oc-q">Which cold cuts would you like? <span class="req">*</span></p>
+          <p class="oc-qh" id="k-coldHint"></p>
+          <div class="oc-chips" id="k-coldChips"></div>
+        </div>
+      </section>
+      <section class="oc-s"><h2>Accompaniments</h2>
+        <p class="oc-hint">Every board comes with fresh accompaniments, chosen to match your serving style:</p>
+        <ul class="oc-guide" id="k-accGuide"></ul>
+        <p class="oc-q">Would you like us to leave anything out?</p>
+        <p class="oc-qh">Optional. Tap only the items you do NOT want on your board. Otherwise, just continue.</p>
+        <div class="oc-chips" id="k-accChips"></div>
+      </section>
+    </div>
+
+    <div id="k-boxFlow" hidden>
+      <section class="oc-s"><h2>Boxes</h2>
+        <p class="oc-hint">Choose your box. You will then only see the questions for that box.</p>
+        <p class="oc-q">Which box would you like? <span class="req">*</span></p>
+        <p class="oc-qh">The price of each box depends on the Mini Delight(s) and sweet you choose, and your total updates as you choose. Need both kinds? Please send a separate order for each box type.</p>
+        <div class="oc-cards" id="k-boxCards"></div>
+      </section>
+      <section class="oc-s" id="k-boxSec" hidden><h2 id="k-boxSecTitle">Your box</h2>
+        <p class="oc-hint">Your total is the price per box, with your chosen Mini Delight(s) and sweet, multiplied by the number of boxes.</p>
+        <label class="oc-q" id="k-qtyLabel" for="k-qty">How many boxes would you like? <span class="req">*</span></label>
+        <div class="oc-step"><button type="button" id="k-qMinus" aria-label="Fewer boxes">−</button><input id="k-qty" type="number" inputmode="numeric" min="1" value="1"><button type="button" id="k-qPlus" aria-label="More boxes">+</button></div>
+        <label class="oc-q" for="k-mini1" id="k-mini1Label">Choose your Mini Delight <span class="req">*</span></label>
+        <p class="oc-qh" id="k-mini1Hint">Your Mini Delight for the boxes in this order.</p>
+        <select id="k-mini1"></select>
+        <div id="k-mini2Wrap" hidden><label class="oc-q" for="k-mini2">Second Mini Delight <span class="req">*</span></label>
+          <p class="oc-qh">Your second Mini Delight. It can be the same as your first choice.</p><select id="k-mini2"></select></div>
+        <label class="oc-q" for="k-sweet" id="k-sweetLabel">Which sweet would you like in your box? <span class="req">*</span></label>
+        <p class="oc-qh">Every box includes one sweet.</p>
+        <select id="k-sweet"></select>
+        <label class="oc-q" for="k-boxReq" id="k-boxReqLabel">Any special requests for your boxes?</label>
+        <p class="oc-qh">For example a mix of Mini Delights across several boxes, name labels, or a delivery time.</p>
+        <textarea id="k-boxReq"></textarea>
+      </section>
+    </div>
+
+    <section class="oc-s" id="k-sumSec"><h2>Your order</h2><p class="oc-hint">Check your choices before sending.</p><div class="oc-sum" id="k-sum"></div></section>
+
+    <section class="oc-s" id="k-details"><h2>Your details</h2>
+      <p class="oc-hint">We use these details to confirm your order and send you your order summary.</p>
+      <label class="oc-q" for="k-name">Full name <span class="req">*</span></label><p class="oc-qh">The name the order should be under.</p>
+      <input class="oc-t" id="k-name" autocomplete="name">
+      <label class="oc-q" for="k-email">Email address <span class="req">*</span></label><p class="oc-qh">Your order summary and estimated price will be sent to this email address.</p>
+      <input class="oc-t" id="k-email" type="email" autocomplete="email">
+      <label class="oc-q" for="k-phone">Phone number (WhatsApp) <span class="req">*</span></label><p class="oc-qh">Please include your country code. We will contact you on WhatsApp to confirm your order.</p>
+      <input class="oc-t" id="k-phone" type="tel" autocomplete="tel" placeholder="+20 …">
+      <label class="oc-q" for="k-date">Event date <span class="req">*</span></label><p class="oc-qh">The date of your event, so we can prepare your order fresh for that day.</p>
+      <input class="oc-t" id="k-date" type="date">
+      <label class="oc-q" for="k-delivery">Delivery or collection? <span class="req">*</span></label><p class="oc-qh">Delivery: we bring your order to your event location (fee depends on the area). Collection: you pick up your order from us.</p>
+      <select id="k-delivery"></select>
+      <div class="oc-loc">
+        <p class="oc-q">Event location <span class="req">*</span></p><p class="oc-qh">Where should we deliver your order?</p>
+        <label class="oc-q sub" for="k-location">Venue name &amp; area <span class="req">*</span></label>
+        <input class="oc-t" id="k-location" autocomplete="street-address" placeholder="e.g. Zamalek, Cairo">
+        <label class="oc-q sub" for="k-maps">Google Maps location link <span class="req" id="k-mapsReq">*</span></label>
+        <input class="oc-t" id="k-maps" type="url" inputmode="url" placeholder="Paste your location link here">
+        <p class="oc-qh" style="margin-top:8px">Delivery fees depend on the area and will be confirmed separately.</p>
+      </div>
+      <label class="oc-q" for="k-notes">Additional notes</label><p class="oc-qh">Anything else we should know, such as timings, a surprise, or access instructions.</p>
+      <textarea id="k-notes"></textarea>
+    </section>
+
+    <section class="oc-s" id="k-final"><h2>Final details</h2>
+      <p class="oc-hint">Almost done. After you send, we will review your order and confirm your estimated price. Delivery fees are confirmed separately.</p>
+      <label class="oc-q" for="k-dietary">Any allergies or dietary requirements?</label><p class="oc-qh">Please list any allergies or dietary needs for you or your guests (for example nut allergy or no pork), so we can prepare your order safely.</p>
+      <textarea id="k-dietary"></textarea>
+      <p class="fee sm" role="note"><b>Setup and delivery are not included</b> in your estimated total.</p>
+      <button type="button" class="oc-btn dark" id="k-send">Send my order</button>
+      <p class="oc-err" id="k-err" role="alert"></p>
+    </section>
+  </div>
+</div>
+<div class="oc-bar" id="k-bar" hidden><div class="in"><div><div class="lbl" id="k-barLbl">Estimated total</div><div class="amt" id="k-amt">–</div><div class="sub" id="k-barSub">Setup and delivery not included</div></div><button type="button" class="oc-btn" id="k-toDetails">Continue</button></div></div>
+<section class="oc-thx wine lines" id="k-thanks" hidden tabindex="-1"><div class="thx">
+  <img loading="lazy" decoding="async" class="logo" src="img/logo-ivory.png" alt="Mimi’s">
+  <p class="tag">Charcuterie &amp; grazing</p>
+  <h1>Your order is with us!</h1>
+  <div class="rule"></div>
+  <p class="big">Thank you for choosing Mimi’s.</p>
+  <p class="lead" id="k-thxTotal">We’ve received your order.</p>
+  <p class="lead">Mimi will be in touch with you on WhatsApp to confirm your order, final pricing, and delivery fee.</p>
+  <p class="o-fee"><b>Setup and delivery are not included</b> in this total.</p>
+  <div class="thx-b"><button type="button" class="wbtn fill" id="k-again">Start a new order</button><a class="wbtn line" id="k-wa" href="#" target="_blank" rel="noopener" hidden>Message us on WhatsApp</a></div>
+  <div class="better">MADE FOR THE MOMENTS THAT MATTER<br>—</div>
+</div></section>
+</div>
 
 </main>
 <footer class="foot"><div class="wrap"><div><img class="fl" src="img/logo-ivory.png" alt="Mimi’s" width="900" height="237"><p>Charcuterie and grazing in Cairo.</p><p class="sign">Made for the moments that matter</p></div>
