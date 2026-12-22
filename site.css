@@ -879,3 +879,23 @@ a,button,label,summary,input,select{touch-action:manipulation}html{-webkit-text-
 .oc-head p{margin-inline:auto;max-width:none}.oc-head .oc-k{margin-inline:auto}
 .oc-card b,.oc-card span{position:static!important;inset:auto!important}
 .oc-card b,.oc-card span{text-shadow:none!important;transform:none!important;opacity:1!important;background:none!important;letter-spacing:normal!important;padding:0!important}.oc-card.pic .oc-ct{padding:12px 14px 14px!important}
+
+/* after sending: a small celebration on the thank-you page */
+.thanks .o-seal{position:relative;width:104px;height:104px;margin:0 auto 22px}
+.thanks .o-seal img{position:relative;z-index:1;width:100%;height:100%;margin:0;border-radius:50%;box-shadow:0 10px 30px rgba(20,6,7,.45),0 0 0 1px rgba(242,235,221,.35)}
+.thanks .o-seal i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(242,235,221,.7);opacity:0}
+.thanks img.o-sig{width:210px;margin-bottom:26px}
+.thanks.play .o-seal img{animation:oSeal .85s cubic-bezier(.2,.9,.25,1.25) .15s both}
+.thanks.play .o-seal i{animation:oRing 1.4s cubic-bezier(.2,.7,.3,1) .55s both}.thanks.play .o-seal i+i{animation-delay:.75s}
+.thanks.play img.o-sig{animation:oSign 1.1s cubic-bezier(.45,.05,.35,1) .7s both}
+.thanks.play>:not(.o-seal):not(.o-sig){animation:oUp .8s var(--ease) both}
+.thanks.play>h1{animation-delay:1.05s!important}.thanks.play>.o-msg{animation-delay:1.2s!important}.thanks.play>.o-ref{animation-delay:1.3s!important}.thanks.play>.o-tot{animation-delay:1.15s!important}
+.thanks.play>.o-fee{animation-delay:1.55s!important}.thanks.play>#o-wa{animation-delay:1.75s!important}.thanks.play>.o-saved{animation-delay:1.85s!important}.thanks.play>.o-steps{animation-delay:1.95s!important}.thanks.play>.acts{animation-delay:2.1s!important}
+.thanks.play #o-wa{animation:oUp .8s var(--ease) 1.75s both,oGlow 2.4s ease-in-out 2.8s 2}
+@keyframes oSeal{0%{opacity:0;transform:translateY(-60px) scale(1.9) rotate(-18deg)}60%{opacity:1;transform:translateY(0) scale(.92) rotate(3deg)}80%{transform:scale(1.04) rotate(-1deg)}100%{opacity:1;transform:none}}
+@keyframes oRing{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.3)}}
+@keyframes oSign{from{clip-path:inset(0 100% 0 0);opacity:.4}15%{opacity:1}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes oUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes oGlow{0%,100%{box-shadow:0 0 0 0 rgba(242,235,221,0)}50%{box-shadow:0 0 0 10px rgba(242,235,221,.14)}}
+@media (prefers-reduced-motion:reduce){.thanks.play *{animation:none!important}}
+.thanks{align-content:start;padding-top:calc(var(--top) + 40px)}@media(min-height:900px){.thanks{align-content:safe center}}

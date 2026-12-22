@@ -302,6 +302,15 @@ ${field('maps', del ? 'Google Maps link' : 'Google Maps link (optional)', del ? 
   const tidy = () => { if (isBox() || isG() || !S.kind) return; S.guests = Math.min(S.guests, M.maxGuests); const L = lim(); S.cheeses = S.cheeses.slice(0, L.ch); S.colds = S.colds.slice(0, L.co); S.leaveOut = S.leaveOut.filter(a => M.accByStyle[S.style].includes(a)); };
   const setKind = k => { if (S.kind !== k) { S.kind = k; S.max = 0; if (k === 'c' || k === 'b') tidy(); else if (k === 'g' && S.guests < 10) S.guests = 10; } };
 
+  /* after sending: the seal stamps, the signature writes itself, the total counts up and the rest rises in */
+  const celebrate = (pre, price) => {
+    const th = $('#o-thanks'), tot = $('#o-thanks #o-tot'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    th.classList.remove('play'); void th.offsetWidth; th.classList.add('play');
+    if (calm || !price) return;
+    const t0 = performance.now() + 1150, dur = 1100, ease = x => 1 - Math.pow(1 - x, 3);
+    const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)); tot.textContent = pre + money(Math.round(price * ease(k) / 5) * 5 || 0); if (k < 1) requestAnimationFrame(step); else tot.textContent = pre + money(price); };
+    tot.textContent = pre + money(0); requestAnimationFrame(step);
+  };
   const send = async () => {
     for (const n of [1, 3]) if (!check(n)) { const m = $('#o-err').textContent; go(n); check(n); $('#o-err').textContent = m; return; }
     busy = true; $$('#o-next,#o-next2').forEach(b => { b.disabled = true; b.textContent = 'Sending…'; });
@@ -329,7 +338,7 @@ ${field('maps', del ? 'Google Maps link' : 'Google Maps link (optional)', del ? 
     if (num || PV) { w.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg); w.onclick = null; }
     else { w.lastChild.textContent = 'Send your order on Instagram'; w.firstElementChild.style.display = 'none'; w.href = C.instagram; w.onclick = () => { try { navigator.clipboard.writeText(msg); } catch (e) {} }; }
     $('#o-got').textContent = PV ? 'This is a preview, so nothing was sent. On your website, the order is saved in your Orders sheet before WhatsApp opens.' + (num ? '' : ' Add your WhatsApp number in config.js so the button opens your chat.') : isG() && !r.saved ? 'Send the WhatsApp message so your order reaches us.' : num ? 'Your order is saved with us, so nothing is lost if you close WhatsApp.' : 'Your order is saved with us. Your message is copied: paste it into our Instagram chat.';
-    $('#order-app').hidden = true; $('#o-thanks').hidden = false; S = blank(); D = noDetails(); Q = null; save(); scrollTo(0, 0); $('#o-thanks').focus();
+    $('#order-app').hidden = true; $('#o-thanks').hidden = false; celebrate(price ? (fromP ? 'From ' : '') : '', price); S = blank(); D = noDetails(); Q = null; save(); $('#o-thanks').focus({ preventScroll: true }); scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const app = $('#order-app');
