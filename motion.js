@@ -44,21 +44,6 @@ if (vid) {
 const clips = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) roll(x.target); else x.target.pause(); }), { threshold: .2 });
 $$('video[data-auto]').forEach(v => clips.observe(v));
 
-/* the film's music. Browsers only allow sound after a visitor taps or clicks, so it waits for that when it has to. */
-const sb = $('#sndb');
-if (sb) {
-  const au = new Audio(); au.preload = 'none'; au.loop = true; au.src = (window.MIMI || {}).filmSound || 'video/film-sound.m4a'; au.volume = 0; let want = !quiet, vol = 0, tm = 0;
-  try { if (sessionStorage.getItem('mimi.quiet')) want = false; } catch (e) {}
-  const seen = () => { if (document.hidden || !land.offsetParent) return 0; const r = land.getBoundingClientRect(); return clamp((r.bottom - topbar()) / (r.height * .7)) * (choose ? clamp((choose.getBoundingClientRect().top - topbar()) / (innerHeight * .55)) : 1); };
-  const say = () => { const on = !au.paused; sb.classList.toggle('on', on); sb.setAttribute('aria-pressed', on); sb.setAttribute('aria-label', on ? 'Turn the sound off' : 'Turn the sound on'); };
-  const loop = () => { const t = want ? seen() * .7 : 0; if (au.paused) vol = 0; else vol += (t - vol) * .12; if (!au.paused && Math.abs(t - vol) < .004) vol = t; au.volume = clamp(vol); if (!t && vol < .01 && !au.paused) { au.pause(); say(); } if (t && au.paused) go(); };
-  let tried = false; const go = () => { if (tried) return; tried = true; au.play().then(() => { tried = false; say(); }, () => { say(); }); };
-  tm = setInterval(loop, 60); au.onpause = say; say();
-  sb.onclick = () => { want = au.paused; try { want ? sessionStorage.removeItem('mimi.quiet') : sessionStorage.setItem('mimi.quiet', '1'); } catch (e) {} if (want) { tried = false; go(); } else { vol = 0; au.pause(); say(); } };
-  const first = e => { if (e.target.closest && e.target.closest('#sndb')) return; if (!want || !au.paused) return; tried = false; if (seen()) go(); else au.play().then(() => { au.pause(); tried = false; }, () => {}); };
-  ['pointerup', 'keydown'].forEach(t => addEventListener(t, first, { once: true }));
-}
-
 /* the landing headline: its last word follows what is happening in the film */
 const kw = $('#kw');
 if (kw && !calm) {

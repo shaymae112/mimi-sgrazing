@@ -3,7 +3,6 @@ window.MIMI = {
   whatsapp: "201036461797", // digits only with country code, e.g. "201001234567". Empty = hidden
   email: "mimisgrazing@gmail.com", // e.g. "hello@mimisgrazing.com". Empty = hidden
   instagram: "https://www.instagram.com/mimisgrazing/",
-  filmSound: "video/film-sound.m4a", // music on the homepage film. To change it, put the new file in the video folder and write its name here
   minDaysAhead: 0,         // earliest date customers can pick: 0 = today, 2 = two days from now
   // Board sizes and how many cheeses / cold cuts customers choose (same as the order calculator's Board Rules sheet).
   // charcuterie: [cheeses, cold cuts]; cheese: number of cheeses
