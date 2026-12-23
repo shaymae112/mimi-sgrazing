@@ -899,3 +899,49 @@ a,button,label,summary,input,select{touch-action:manipulation}html{-webkit-text-
 @keyframes oGlow{0%,100%{box-shadow:0 0 0 0 rgba(242,235,221,0)}50%{box-shadow:0 0 0 10px rgba(242,235,221,.14)}}
 @media (prefers-reduced-motion:reduce){.thanks.play *{animation:none!important}}
 .thanks{align-content:start;padding-top:calc(var(--top) + 40px)}@media(min-height:900px){.thanks{align-content:safe center}}
+
+/* ===== One type scale for every page, from the visual identity =====
+   Cormorant SC: headings, labels and buttons. Cormorant Garamond: text. Signature: accents only.
+   Page and full-screen titles use --h1, section titles --h2, card and step titles --h3,
+   introductions --lead, text --p, notes --s. */
+html{font-synthesis-weight:none}
+b,strong{font-weight:500}
+.cat-t h1,.ct h1,.ch h1,.ch2 h1,.ce h1,.gh-t h1{font-size:var(--h1)}
+.zoom h2,.last h2,.book h2,.fans h2,.cf-h h2,.pegs h2,.ce h2,.gt h2{font-size:var(--h1)}
+.choose h2,.choose .sp-f h2,.choose .exh h2,.mk-t h2,.mp h2{font-size:var(--h2)}
+.mk h2{font-size:var(--h2)!important}
+.tp h3,.cf-p h3,h3.full,.mt h2,.ticket h2,.know h2,.sumry h2,.prose h2{font-size:var(--h3)}
+.kin p{font-size:var(--lead)}
+.tq p,.gs p,.lb-c p,.wt .lead,.gt .lead,.mk-t .lead,.tp .lead,.cp .lead,.land-r .lead{font-size:var(--p)}
+.last .lead,.ask-l .lead{font-size:var(--lead)}
+.fee,.hint,.note,.small,.ask .note,.mk-s,.turnit,.seal-r p{font-size:var(--s)}
+.chip,.qs .chip,.fq-t .chip,.courses .chip,.mb-o .chip,.mb2 .mb-o .chip{font-size:var(--p)}
+.btn,.kin-b .btn,.zl .btn,.lb-c .btn,.ce-t .btn{font-size:var(--lab)}
+.btn.big,.kin .btn.big{font-size:var(--h3)}
+label,.qk label{font-size:var(--lab)}
+@media (max-width:700px){.btn.big,.kin .btn.big{font-size:22px}}
+
+/* the film's pause button: small and quiet */
+.fctl .playb,.playb{font-size:14px;padding:6px 12px 8px;min-height:34px;letter-spacing:.02em}
+
+/* a shorter footer */
+.foot{padding-block:40px 26px}
+.foot .wrap{gap:24px 36px;align-items:start}
+.foot .fl{width:118px;margin-bottom:8px}
+.foot p{font-size:var(--s);margin:0}
+.foot .sign{margin-top:6px;font-size:30px;line-height:1.1}
+.foot b{margin-bottom:4px}
+.foot a{padding:3px 0;font-size:var(--s)}
+.foot .soc{min-height:34px;padding:0;gap:10px}
+@media (max-width:700px){
+ .foot{padding-block:32px 22px}
+ .foot .wrap{grid-template-columns:1fr 1fr;gap:18px 16px}
+ .foot .sign{font-size:26px}
+ .foot .soc{min-height:32px}
+}
+.cz .mr h2,.choose .mr h2{font-size:var(--h2)}
+.g3-l b{font-size:var(--h2)}
+.paper .lr label{font-size:var(--s)}
+body .fee,body .fee b{font-size:var(--s)}
+body .fee.sm{font-size:var(--s)}
+@media(min-width:821px){.gh-t h1{max-width:400px}}
