@@ -155,6 +155,14 @@ if ($('#eform')) {
   };
 }
 
+/* photo walls that move while you scroll: start loading their photos early, so Safari never shows empty frames */
+(() => {
+  const walls = document.querySelectorAll('#zoom, #wl, .bookw'); if (!walls.length) return;
+  const go = w => w.querySelectorAll('img[loading="lazy"]').forEach(i => { i.loading = 'eager'; });
+  if (!('IntersectionObserver' in window)) return walls.forEach(go);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { go(e.target); io.unobserve(e.target); } }), { rootMargin: '150% 0px' });
+  walls.forEach(w => io.observe(w));
+})();
 if ($('#order-app')) {
   const STEPS = ['Choose', 'Customise', 'Review', 'Details', 'Submit'];
   const blank = () => ({ step: 0, kind: '', guests: 6, style: 1, occasion: '', occOther: '', cheeses: [], colds: [], leaveOut: [], qty: 1, mini1: '', mini2: '', sweet: '', spread: '', boxReq: '', extras: {} });
